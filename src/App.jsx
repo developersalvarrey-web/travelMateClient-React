@@ -1,3 +1,4 @@
+// src/App.jsx
 import React, { useEffect, useState } from 'react';
 import {
   getTrips,
@@ -10,314 +11,10 @@ import {
   deleteItineraryItem,
 } from './api';
 
-function TripForm({ onSubmit, initialValues, onCancel }) {
-  const [form, setForm] = useState({
-    name: '',
-    destination: '',
-    startDate: '',
-    endDate: '',
-    notes: '',
-    ...initialValues,
-  });
-
-  useEffect(() => {
-    setForm((prev) => ({
-      ...prev,
-      name: initialValues?.name || '',
-      destination: initialValues?.destination || '',
-      startDate: initialValues?.startDate ? initialValues.startDate.substring(0, 10) : '',
-      endDate: initialValues?.endDate ? initialValues.endDate.substring(0, 10) : '',
-      notes: initialValues?.notes || '',
-    }));
-  }, [initialValues]);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((f) => ({ ...f, [name]: value }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSubmit(form);
-  };
-
-  return (
-    <form className="card form-card" onSubmit={handleSubmit}>
-      <h2 className="card-title">{initialValues ? 'Edit trip' : 'New trip'}</h2>
-
-      <label className="field">
-        <span>Title</span>
-        <input
-          name="name"
-          value={form.name}
-          onChange={handleChange}
-          placeholder="Summer in Europe"
-          required
-        />
-      </label>
-
-      <label className="field">
-        <span>Destination</span>
-        <input
-          name="destination"
-          value={form.destination}
-          onChange={handleChange}
-          placeholder="Barcelona, Spain"
-        />
-      </label>
-
-      <div className="field-row">
-        <label className="field">
-          <span>Start date</span>
-          <input
-            type="date"
-            name="startDate"
-            value={form.startDate}
-            onChange={handleChange}
-          />
-        </label>
-        <label className="field">
-          <span>End date</span>
-          <input
-            type="date"
-            name="endDate"
-            value={form.endDate}
-            onChange={handleChange}
-          />
-        </label>
-      </div>
-
-      <label className="field">
-        <span>Notes</span>
-        <textarea
-          name="notes"
-          value={form.notes}
-          onChange={handleChange}
-          rows={3}
-          placeholder="Anything important to remember..."
-        />
-      </label>
-
-      <div className="form-actions">
-        {onCancel && (
-          <button type="button" className="btn secondary" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
-        <button type="submit" className="btn primary">
-          {initialValues ? 'Save changes' : 'Create trip'}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function TripList({ trips, selectedId, onSelect, onEdit, onDelete }) {
-  if (!trips.length) {
-    return (
-      <div className="card empty-card">
-        <p>No trips yet. Create your first one!</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="card list-card">
-      <h2 className="card-title">Your trips</h2>
-      <ul className="trip-list">
-        {trips.map((trip) => (
-          <li
-            key={trip.id}
-            className={`trip-list-item ${trip.id === selectedId ? 'selected' : ''}`}
-            onClick={() => onSelect(trip)}
-          >
-            <div className="trip-main">
-              <div className="trip-title">{trip.name}</div>
-              <div className="trip-subtitle">{trip.destination}</div>
-              <div className="trip-dates">
-                {trip.startDate && (
-                  <span>
-                    {new Date(trip.startDate).toLocaleDateString()} -{' '}
-                    {trip.endDate
-                      ? new Date(trip.endDate).toLocaleDateString()
-                      : 'open'}
-                  </span>
-                )}
-              </div>
-            </div>
-            <div className="trip-actions" onClick={(e) => e.stopPropagation()}>
-              <button className="icon-btn" onClick={() => onEdit(trip)}>
-                ✏️
-              </button>
-              <button className="icon-btn danger" onClick={() => onDelete(trip)}>
-                🗑️
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function ItineraryForm({ onSubmit, initialValues, onCancel }) {
-  const [form, setForm] = useState({
-    day: '',
-    time: '',
-    title: '',
-    location: '',
-    description: '',
-    ...initialValues,
-  });
-
-  useEffect(() => {
-    setForm((prev) => ({
-      ...prev,
-      day: initialValues?.day ?? '',
-      time: initialValues?.time ?? '',
-      title: initialValues?.title ?? '',
-      location: initialValues?.location ?? '',
-      description: initialValues?.description ?? '',
-    }));
-  }, [initialValues]);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((f) => ({ ...f, [name]: value }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    onSubmit({
-      ...form,
-      day: form.day ? Number(form.day) : null,
-    });
-  };
-
-  return (
-    <form className="card form-card" onSubmit={handleSubmit}>
-      <h3 className="card-title">{initialValues ? 'Edit item' : 'New itinerary item'}</h3>
-
-      <div className="field-row">
-        <label className="field">
-          <span>Day</span>
-          <input
-            type="number"
-            min="1"
-            name="day"
-            value={form.day}
-            onChange={handleChange}
-            placeholder="1"
-          />
-        </label>
-        <label className="field">
-          <span>Time</span>
-          <input
-            name="time"
-            value={form.time}
-            onChange={handleChange}
-            placeholder="09:00"
-          />
-        </label>
-      </div>
-
-      <label className="field">
-        <span>Title</span>
-        <input
-          name="title"
-          value={form.title}
-          onChange={handleChange}
-          placeholder="Flight to destination"
-          required
-        />
-      </label>
-
-      <label className="field">
-        <span>Location</span>
-        <input
-          name="location"
-          value={form.location}
-          onChange={handleChange}
-          placeholder="Airport, hotel, attraction..."
-        />
-      </label>
-
-      <label className="field">
-        <span>Description</span>
-        <textarea
-          name="description"
-          value={form.description}
-          onChange={handleChange}
-          rows={3}
-          placeholder="Details, confirmation numbers, notes..."
-        />
-      </label>
-
-      <div className="form-actions">
-        {onCancel && (
-          <button type="button" className="btn secondary" onClick={onCancel}>
-            Cancel
-          </button>
-        )}
-        <button type="submit" className="btn primary">
-          {initialValues ? 'Save changes' : 'Add item'}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function ItineraryList({ items, onEdit, onDelete }) {
-  if (!items.length) {
-    return (
-      <div className="card empty-card">
-        <p>No itinerary yet. Add activities, flights and plans here.</p>
-      </div>
-    );
-  }
-
-  const sorted = [...items].sort((a, b) => {
-    const dayA = a.day ?? 0;
-    const dayB = b.day ?? 0;
-    if (dayA !== dayB) return dayA - dayB;
-    return (a.time || '').localeCompare(b.time || '');
-  });
-
-  return (
-    <div className="card list-card">
-      <h3 className="card-title">Itinerary</h3>
-      <ul className="itinerary-list">
-        {sorted.map((item) => (
-          <li key={item.id} className="itinerary-item">
-            <div className="itinerary-main">
-              <div className="itinerary-header">
-                <span className="badge">
-                  Day {item.day ?? '-'}
-                  {item.time ? ` • ${item.time}` : ''}
-                </span>
-                <div className="itinerary-title">{item.title}</div>
-              </div>
-              {item.location && (
-                <div className="itinerary-location">@ {item.location}</div>
-              )}
-              {item.description && (
-                <div className="itinerary-description">{item.description}</div>
-              )}
-            </div>
-            <div className="itinerary-actions">
-              <button className="icon-btn" onClick={() => onEdit(item)}>
-                ✏️
-              </button>
-              <button className="icon-btn danger" onClick={() => onDelete(item)}>
-                🗑️
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+import TripForm from './components/TripForm';
+import TripList from './components/TripList';
+import ItineraryForm from './components/ItineraryForm';
+import ItineraryList from './components/ItineraryList';
 
 export default function App() {
   const [trips, setTrips] = useState([]);
@@ -329,14 +26,18 @@ export default function App() {
   const [loadingItinerary, setLoadingItinerary] = useState(false);
   const [error, setError] = useState(null);
 
+  // NUEVO: controla si se muestra el formulario de creación
+  const [showCreateTrip, setShowCreateTrip] = useState(false);
+
   const loadTrips = async () => {
     try {
       setLoadingTrips(true);
       setError(null);
       const data = await getTrips();
-      setTrips(Array.isArray(data) ? data : []);
-      if (Array.isArray(data) && data.length && !selectedTrip) {
-        setSelectedTrip(data[0]);
+      const list = Array.isArray(data) ? data : [];
+      setTrips(list);
+      if (list.length && !selectedTrip) {
+        setSelectedTrip(list[0]);
       }
     } catch (err) {
       console.error(err);
@@ -369,7 +70,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    loadItinerary(selectedTrip);
+    if (selectedTrip?.id) {
+      loadItinerary(selectedTrip);
+    } else {
+      setItinerary([]);
+    }
   }, [selectedTrip?.id]);
 
   const handleCreateTrip = async (form) => {
@@ -463,17 +168,29 @@ export default function App() {
   const isEditingTrip = !!selectedTripForEdit;
   const isEditingItem = !!selectedItemForEdit;
 
+  const selectedLocationParts = [];
+  if (selectedTrip?.destinationCity)
+    selectedLocationParts.push(selectedTrip.destinationCity);
+  if (selectedTrip?.destinationCountry)
+    selectedLocationParts.push(selectedTrip.destinationCountry);
+  const selectedLocation = selectedLocationParts.join(', ');
+
   return (
     <div className="app">
       <header className="app-header">
         <div className="logo">🌍 Travel Mate</div>
-        <div className="header-subtitle">Plan your trips and itineraries with ease</div>
+        <div className="header-subtitle">
+          Plan your trips and itineraries with ease
+        </div>
       </header>
 
       {error && (
         <div className="alert">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="icon-btn small">
+          <button
+            onClick={() => setError(null)}
+            className="icon-btn small"
+          >
             ✖
           </button>
         </div>
@@ -484,6 +201,17 @@ export default function App() {
           <div className="column-header">
             <h1>Trips</h1>
             {loadingTrips && <span className="tag">Loading...</span>}
+            {/* Botón para mostrar/ocultar formulario de creación */}
+            <button
+              className="btn primary"
+              style={{ marginLeft: 'auto' }}
+              onClick={() => {
+                setSelectedTripForEdit(null);
+                setShowCreateTrip((prev) => !prev);
+              }}
+            >
+              + Create trip
+            </button>
           </div>
 
           <TripList
@@ -492,18 +220,35 @@ export default function App() {
             onSelect={(trip) => {
               setSelectedTrip(trip);
               setSelectedTripForEdit(null);
+              setShowCreateTrip(false);
             }}
             onEdit={(trip) => {
+              setShowCreateTrip(false);
               setSelectedTripForEdit(trip);
             }}
             onDelete={handleDeleteTrip}
           />
 
-          <TripForm
-            initialValues={isEditingTrip ? selectedTripForEdit : null}
-            onSubmit={isEditingTrip ? handleUpdateTrip : handleCreateTrip}
-            onCancel={isEditingTrip ? () => setSelectedTripForEdit(null) : null}
-          />
+          {/* Formulario de edición de trip */}
+          {isEditingTrip && (
+            <TripForm
+              initialValues={selectedTripForEdit}
+              onSubmit={handleUpdateTrip}
+              onCancel={() => setSelectedTripForEdit(null)}
+            />
+          )}
+
+          {/* Formulario de creación de trip */}
+          {showCreateTrip && !isEditingTrip && (
+            <TripForm
+              initialValues={null}
+              onSubmit={async (data) => {
+                await handleCreateTrip(data);
+                setShowCreateTrip(false);
+              }}
+              onCancel={() => setShowCreateTrip(false)}
+            />
+          )}
         </section>
 
         <section className="column">
@@ -511,7 +256,8 @@ export default function App() {
             <h1>Itinerary</h1>
             {selectedTrip && (
               <span className="tag">
-                {selectedTrip.name} {selectedTrip.destination && `• ${selectedTrip.destination}`}
+                {selectedTrip.name}
+                {selectedLocation && ` • ${selectedLocation}`}
               </span>
             )}
             {loadingItinerary && <span className="tag">Loading...</span>}
@@ -528,19 +274,26 @@ export default function App() {
               <ItineraryForm
                 initialValues={isEditingItem ? selectedItemForEdit : null}
                 onSubmit={isEditingItem ? handleUpdateItem : handleCreateItem}
-                onCancel={isEditingItem ? () => setSelectedItemForEdit(null) : null}
+                onCancel={
+                  isEditingItem ? () => setSelectedItemForEdit(null) : null
+                }
               />
             </>
           ) : (
             <div className="card empty-card">
-              <p>Select a trip on the left or create a new one to start planning your itinerary.</p>
+              <p>
+                Select a trip on the left or create a new one to start planning
+                your itinerary.
+              </p>
             </div>
           )}
         </section>
       </main>
 
       <footer className="app-footer">
-        <span>Travel Mate · Responsive React client for your Trips & Itinerary API</span>
+        <span>
+          Travel Mate · Responsive React client for your Trips & Itinerary API
+        </span>
       </footer>
     </div>
   );
