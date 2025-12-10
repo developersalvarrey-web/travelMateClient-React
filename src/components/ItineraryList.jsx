@@ -1,20 +1,18 @@
 // src/components/ItineraryList.jsx
-import React from 'react';
+import React from "react";
 
 export default function ItineraryList({ items, onEdit, onDelete }) {
-  if (!items.length) {
+  if (!items.length)
     return (
       <div className="card empty-card">
-        <p>No itinerary yet. Add activities, flights and plans here.</p>
+        <p>No itinerary yet. Add something.</p>
       </div>
     );
-  }
 
   const sorted = [...items].sort((a, b) => {
-    const dayA = a.day ?? 0;
-    const dayB = b.day ?? 0;
-    if (dayA !== dayB) return dayA - dayB;
-    return (a.time || '').localeCompare(b.time || '');
+    const d = (a.day ?? 0) - (b.day ?? 0);
+    if (d !== 0) return d;
+    return (a.time || "").localeCompare(b.time || "");
   });
 
   return (
@@ -26,20 +24,18 @@ export default function ItineraryList({ items, onEdit, onDelete }) {
             <div className="itinerary-main">
               <div className="itinerary-header">
                 <span className="badge">
-                  Day {item.day ?? '-'}
-                  {item.time ? ` • ${item.time}` : ''}
+                  Day {item.day ?? "-"}
+                  {item.time ? ` • ${item.time}` : ""}
                 </span>
                 <div className="itinerary-title">{item.title}</div>
               </div>
-              {item.location && (
-                <div className="itinerary-location">@ {item.location}</div>
-              )}
-              {item.description && (
-                <div className="itinerary-description">
-                  {item.description}
-                </div>
-              )}
+
+              {item.location && <div> {item.location}</div>}
+              {item.address && <div>Address: {item.address}</div>}
+              {item.cost !== null && <div>Cost: ${item.cost}</div>}
+              {item.description && <div>{item.description}</div>}
             </div>
+
             <div className="itinerary-actions">
               <button className="icon-btn" onClick={() => onEdit(item)}>
                 ✏️

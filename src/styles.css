@@ -473,3 +473,19 @@ body {
     border-radius: 16px;
   }
 }
+
+.budget-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.budget-summary span {
+  min-width: 160px;
+}
+
+.text-danger {
+  color: #ff6b6b;
+}
