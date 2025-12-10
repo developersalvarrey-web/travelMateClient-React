@@ -5,6 +5,7 @@ import {
   createTrip,
   updateTrip,
   deleteTrip,
+  getItinerary,
 } from '../api';
 import TripForm from './TripForm';
 import TripList from './TripList';
@@ -16,19 +17,59 @@ export default function TripsPanel({ selectedTrip, onSelectTrip }) {
   const [error, setError] = useState(null);
   const [showCreateTrip, setShowCreateTrip] = useState(false);
 
-  // Cargar trips
+  // stats por tripId: { budget, totalItineraryCost, percentage }
+  const [tripStats, setTripStats] = useState({});
+
+  // -------- helpers --------
+  const loadTripStats = async (list) => {
+    const stats = {};
+
+    for (const trip of list) {
+      const budget = Number(trip.budget || 0);
+      try {
+        const data = await getItinerary(trip.id);
+        const items = Array.isArray(data) ? data : [];
+        const totalItineraryCost = items.reduce(
+          (sum, item) => sum + (Number(item.cost) || 0),
+          0
+        );
+        const percentage =
+          budget > 0 ? (totalItineraryCost / budget) * 100 : 0;
+
+        stats[trip.id] = {
+          budget,
+          totalItineraryCost,
+          percentage,
+        };
+      } catch (e) {
+        // si falla el itinerary, al menos mostramos el budget
+        stats[trip.id] = {
+          budget,
+          totalItineraryCost: 0,
+          percentage: 0,
+        };
+      }
+    }
+
+    setTripStats(stats);
+  };
+
+  // -------- load trips --------
   const loadTrips = async () => {
     try {
       setLoadingTrips(true);
       setError(null);
+
       const data = await getTrips();
       const list = Array.isArray(data) ? data : [];
       setTrips(list);
-      // No seleccionamos nada por defecto
-      // Si el trip seleccionado ya no existe, lo limpiamos
+
+      // si el trip seleccionado ya no existe, lo limpiamos
       if (selectedTrip && !list.some((t) => t.id === selectedTrip.id)) {
         onSelectTrip(null);
       }
+
+      await loadTripStats(list);
     } catch (err) {
       setError(err.message || 'Error loading trips');
     } finally {
@@ -41,6 +82,7 @@ export default function TripsPanel({ selectedTrip, onSelectTrip }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // -------- CRUD trips --------
   const handleCreateTrip = async (form) => {
     try {
       setError(null);
@@ -81,6 +123,8 @@ export default function TripsPanel({ selectedTrip, onSelectTrip }) {
       if (selectedTrip?.id === trip.id) {
         onSelectTrip(null);
       }
+
+      await loadTripStats(remaining);
     } catch (err) {
       setError(err.message || 'Error deleting trip');
     }
@@ -131,6 +175,7 @@ export default function TripsPanel({ selectedTrip, onSelectTrip }) {
           setSelectedTripForEdit(trip);
         }}
         onDelete={handleDeleteTrip}
+        budgetStats={tripStats}
       />
 
       {isEditingTrip && (

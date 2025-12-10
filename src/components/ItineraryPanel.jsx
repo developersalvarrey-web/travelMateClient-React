@@ -6,10 +6,11 @@ import {
   updateItineraryItem,
   deleteItineraryItem,
 } from '../api';
+
 import ItineraryForm from './ItineraryForm';
 import ItineraryList from './ItineraryList';
 
-// ---------- Helpers API/UI ----------
+// ---------------------- Helpers ----------------------
 function mapApiItineraryToView(items, trip) {
   if (!Array.isArray(items)) return [];
 
@@ -21,6 +22,7 @@ function mapApiItineraryToView(items, trip) {
 
   return items.map((apiItem) => {
     let day = null;
+
     if (tripStart && apiItem.date) {
       const itemDate = new Date(apiItem.date);
       itemDate.setHours(0, 0, 0, 0);
@@ -70,11 +72,10 @@ function buildApiItineraryPayload(form, trip, existingApi) {
   };
 }
 
-// ---------- MAIN COMPONENT ----------
+// ---------------------- COMPONENT ----------------------
 export default function ItineraryPanel({ selectedTrip }) {
   const [itinerary, setItinerary] = useState([]);
   const [selectedItemForEdit, setSelectedItemForEdit] = useState(null);
-
   const [showCreateItem, setShowCreateItem] = useState(false);
 
   const [loadingItinerary, setLoadingItinerary] = useState(false);
@@ -94,13 +95,12 @@ export default function ItineraryPanel({ selectedTrip }) {
     }
   };
 
-  // Cuando cambia el viaje seleccionado
   useEffect(() => {
     if (selectedTrip?.id) loadItinerary(selectedTrip);
     else setItinerary([]);
 
-    setSelectedItemForEdit(null); // reset edición
-    setShowCreateItem(false);     // ocultar form nuevo item
+    setSelectedItemForEdit(null);
+    setShowCreateItem(false);
   }, [selectedTrip]);
 
   const handleCreateItem = async (form) => {
@@ -111,7 +111,6 @@ export default function ItineraryPanel({ selectedTrip }) {
       await createItineraryItem(selectedTrip.id, payload);
 
       await loadItinerary(selectedTrip);
-
       setShowCreateItem(false);
       setSelectedItemForEdit(null);
     } catch (err) {
@@ -130,8 +129,8 @@ export default function ItineraryPanel({ selectedTrip }) {
       );
 
       await updateItineraryItem(selectedTrip.id, selectedItemForEdit.id, payload);
-      await loadItinerary(selectedTrip);
 
+      await loadItinerary(selectedTrip);
       setSelectedItemForEdit(null);
     } catch (err) {
       setError(err.message || 'Error updating itinerary item');
@@ -152,24 +151,26 @@ export default function ItineraryPanel({ selectedTrip }) {
   };
 
   const isEditingItem = !!selectedItemForEdit;
-
   const formKey = isEditingItem
     ? `edit-${selectedItemForEdit.id}`
     : `create-${selectedTrip?.id || 'none'}`;
 
   const selectedLocation = selectedTrip
-    ? [selectedTrip.destinationCity, selectedTrip.destinationCountry]
-        .filter(Boolean)
-        .join(', ')
+    ? [selectedTrip.destinationCity, selectedTrip.destinationCountry].filter(Boolean).join(', ')
     : '';
 
-  // ---------- Cálculo de presupuesto ----------
+  // ---------------------- Budget logic ----------------------
   const tripBudget = selectedTrip ? Number(selectedTrip.budget || 0) : 0;
+
   const totalItineraryCost = itinerary.reduce(
     (sum, item) => sum + (Number(item.cost) || 0),
     0
   );
+
   const remainingBudget = tripBudget - totalItineraryCost;
+
+  const percentageSpent =
+    tripBudget > 0 ? (totalItineraryCost / tripBudget) * 100 : 0;
 
   return (
     <section className="column">
@@ -199,13 +200,12 @@ export default function ItineraryPanel({ selectedTrip }) {
         )}
       </div>
 
-      {/* Resumen de presupuesto */}
+      {/* -------- Budget Summary + Progress Bar -------- */}
       {selectedTrip && (
         <div className="card" style={{ marginBottom: '1rem' }}>
           <div className="budget-summary">
             <span>
-              Trip budget:{' '}
-              <strong>${tripBudget.toLocaleString()}</strong>
+              Trip budget: <strong>${tripBudget.toLocaleString()}</strong>
             </span>
             <span>
               Planned cost:{' '}
@@ -213,25 +213,45 @@ export default function ItineraryPanel({ selectedTrip }) {
             </span>
             <span>
               Remaining:{' '}
-              <strong
-                className={remainingBudget < 0 ? 'text-danger' : ''}
-              >
+              <strong className={remainingBudget < 0 ? 'text-danger' : ''}>
                 ${remainingBudget.toLocaleString()}
               </strong>
             </span>
           </div>
+
+          {/* Barra de progreso */}
+          <div className="budget-progress">
+            <div
+              className={`budget-progress-bar ${
+                percentageSpent >= 100
+                  ? 'danger'
+                  : percentageSpent >= 90
+                  ? 'warning-strong'
+                  : percentageSpent >= 60
+                  ? 'warning'
+                  : 'safe'
+              }`}
+              style={{ width: `${Math.min(percentageSpent, 100)}%` }}
+            />
+          </div>
+
+          <div className="budget-percent-text">
+            {percentageSpent.toFixed(1)}% used
+          </div>
         </div>
       )}
 
+      {/* -------- Error message -------- */}
       {error && (
         <div className="alert">
           <span>{error}</span>
-          <button onClick={() => setError(null)} className="icon-btn small">
+          <button className="icon-btn small" onClick={() => setError(null)}>
             ✖
           </button>
         </div>
       )}
 
+      {/* -------- If no trip selected -------- */}
       {!selectedTrip ? (
         <div className="card empty-card">
           <p>Select a trip to manage its itinerary.</p>
